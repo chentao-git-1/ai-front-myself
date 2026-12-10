@@ -63,20 +63,25 @@ function App() {
 
       setInput("");
 
+      const url = ragMode
+        ? "http://localhost:8080/api/chat/rag/stream"
+        : "http://localhost:8080/api/chat/stream";
 
-            const response = await fetch(ragMode==false?
-          "http://localhost:8080/api/chat/stream":
-          "http://localhost:8080/api/chat/rag/stream" 
-          ,
-          {
-              method: "POST",
-              headers: {
-                  "Content-Type": "application/json"
-              },
-              body: JSON.stringify({
+      const requestBody = ragMode
+        ? JSON.stringify({
+                  message: newMessage.content,
+                  conversationId: conversationId,
+                  topK: 3
+              })
+        : JSON.stringify({
                   message: newMessage.content,
                   conversationId: conversationId
-              })
+              });
+
+            const response = await fetch(url,
+          {
+              method: "POST",
+              body: requestBody
           }
       );
       if (!response.ok) {
