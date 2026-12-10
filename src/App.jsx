@@ -69,7 +69,7 @@ function App() {
 
       const requestBody = ragMode
         ? JSON.stringify({
-                  message: newMessage.content,
+                  question: newMessage.content,
                   conversationId: conversationId,
                   topK: 3
               })
@@ -81,6 +81,9 @@ function App() {
             const response = await fetch(url,
           {
               method: "POST",
+              headers: {
+                "Content-Type": "application/json"
+                },
               body: requestBody
           }
       );
@@ -165,9 +168,12 @@ function App() {
   async function uploadFile() {
 
       // TODO 1：检查是否选择文件
-      if (!selectedFile)
-        setUploading(true)
-      setUploadError("")
+  if (!selectedFile || uploading) {
+      return;
+  }
+
+  setUploading(true);
+  setUploadError("");
 
       // TODO 2：设置 uploading 为 true
 
@@ -211,12 +217,12 @@ function App() {
       } catch (e) {
 
           // TODO 10：记录错误信息
-          console.log(e)
-
+           console.log(e);
+            setUploadError(e.message || "文件上传失败");
       } finally {
 
           // TODO 11：恢复 uploading 状态
-          setLoading(true)
+          setUploading(false);
       }
   }
 
@@ -267,7 +273,7 @@ function App() {
           <p>{uploadError}</p>
           {documents.map(doc => (
               // TODO：展示文件名和分块数量
-            <p key={doc.id}>文件名：{doc.filename} 切片数：{doc.chunkCount}</p>
+            <p key={doc.documentId}>文件名：{doc.filename} 切片数：{doc.chunkCount}</p>
 
           ))}
         </div>
