@@ -18,144 +18,205 @@ function App() {
   const [conversationId, setConversationId] =
     useState(() => crypto.randomUUID());
 
+  const [selectedFile, setSelectedFile] = useState(null);
 
-async function sendMessage() {
+  const [uploading, setUploading] = useState(false);
 
+  const [uploadError, setUploadError] = useState("");
 
-  try {
-     if (!input.trim()) {
-        return;
-    }
+  const [documents, setDocuments] = useState([]);
 
-    seterror("");
-    setLoading(true);
+  const [ragMode, setRagMode] = useState(false);
 
 
-    const newMessage = {
-        id: crypto.randomUUID(),
-        role: "user",
-        content: input
-    };
+  async function sendMessage() {
+    try {
+      if (!input.trim()) {
+          return;
+      }
 
-    const assistantId = crypto.randomUUID();
+      seterror("");
+      setLoading(true);
 
-    const assistantMessage = {
-        id: assistantId,
-        role: "assistant",
-        content: ""
-    };        
+      const newMessage = {
+          id: crypto.randomUUID(),
+          role: "user",
+          content: input
+      };
 
-    
+      const assistantId = crypto.randomUUID();
 
-    setMessages(prev => [
-        ...prev,
-        newMessage,
-        assistantMessage
-    ]);               
+      const assistantMessage = {
+          id: assistantId,
+          role: "assistant",
+          content: ""
+      };        
+
+      
+
+      setMessages(prev => [
+          ...prev,
+          newMessage,
+          assistantMessage
+      ]);               
 
 
-    setInput("");
+      setInput("");
 
 
-        // TODO 1：使用 fetch 发起 POST 请求
-        // 地址：http://localhost:8080/api/chat
-        // 请求参数：message
-        // 提示：使用 newMessage.content
+            const response = await fetch(ragMode==false?
+          "http://localhost:8080/api/chat/stream":
+          "http://localhost:8080/api/chat/rag/stream" 
+          ,
+          {
+              method: "POST",
+              headers: {
+                  "Content-Type": "application/json"
+              },
+              body: JSON.stringify({
+                  message: newMessage.content,
+                  conversationId: conversationId
+              })
+          }
+      );
+      if (!response.ok) {
+      throw new Error("HTTP错误：" + response.status);
+  }
+      // TODO 1：获取 response.body 的读取器
+      const reader = response.body.getReader();
+      
+
+      // TODO 2：创建 UTF-8 TextDecoder
+      const decoder = new TextDecoder("utf-8");
+
+      
+      let buffe="";
+      while (true) {
+
+          // TODO 3：读取数据，获取 done 和 value
+          const {done,value}=await reader.read();
+
+          // TODO 4：如果 done 为 true，结束循环
+          if(done)
+            break;
+
+          // TODO 5：将 value 解码为字符串
+
+          buffe+= decoder.decode(value,{
+            stream:true
+          })
+
+          const events = buffe.split(/\r?\n\r?\n/)
+          buffe = events.pop() ?? "";
+          for (const event of events) {
+            const lines = event.split(/\r?\n/);
+
+          const text = lines
+              .filter(line => line.startsWith("data:"))
+              .map(line => line.slice(5).replace(/^ /, ""))
+              .join("\n");  
+
+          console.log(text);
+
+          // TODO：更新指定的 AI 消息
+          setMessages(prev =>
+              prev.map(msg => {
+
+                  if (msg.id === assistantId) {
+
+                      return {
+                          ...msg,
+                          content: msg.content + text
+                      };
+                  }
+
+                  return msg;
+              })
+          );
+
+          }
+
+  }
+
+      } catch (e) {
+        console.log(e);
+        seterror("请求出错，请检查网络");
+      }finally{
+        setLoading(false);
+      }
+  }
+
+  function createMessage(){
+      if (loading) {
+          return;
+      }
+
+      setConversationId(crypto.randomUUID());
+      setMessages([]);
+      setInput("");
+      seterror("");
+  }
+
+  async function uploadFile() {
+
+      // TODO 1：检查是否选择文件
+      if (!selectedFile)
+        setUploading(true)
+      setUploadError("")
+
+      // TODO 2：设置 uploading 为 true
+
+      // TODO 3：清空之前的上传错误
+
+      try {
+
+          // TODO 4：创建 FormData
+      
+
+          // TODO 5：将选中的文件添加到 FormData
+
+          const formData = new FormData();
+          formData.append("file", selectedFile);
+
+          // TODO 6：使用 fetch 请求上传接口
           const response = await fetch(
-        "http://localhost:8080/api/chat/stream",
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                message: newMessage.content,
-                conversationId: conversationId
-            })
-        }
-    );
-    if (!response.ok) {
-    throw new Error("HTTP错误：" + response.status);
-}
-    // TODO 1：获取 response.body 的读取器
-    const reader = response.body.getReader();
-    
+            "http://localhost:8080/api/knowledge/upload",
+            {
+                method: "POST",
+                body: formData
+            }
+          );
 
-    // TODO 2：创建 UTF-8 TextDecoder
-    const decoder = new TextDecoder("utf-8");
+          // TODO 7：判断 response.ok
+           if (!response.ok) {
+            throw new Error("HTTP错误：" + response.status);
+           }
 
-    
-    let buffe="";
-    while (true) {
+          // TODO 8：解析返回的 JSON
+          const data = await response.json();
 
-        // TODO 3：读取数据，获取 done 和 value
-        const {done,value}=await reader.read();
+          // TODO 9：将文档添加到 documents
+          const newDocument = {
+              documentId: data.documentId,
+              filename: selectedFile.name,
+              chunkCount: data.TextChunkSize
+          };
+          setDocuments(prev => [...prev, newDocument]);
 
-        // TODO 4：如果 done 为 true，结束循环
-        if(done)
-          break;
+      } catch (e) {
 
-        // TODO 5：将 value 解码为字符串
+          // TODO 10：记录错误信息
+          console.log(e)
 
-        buffe+= decoder.decode(value,{
-          stream:true
-        })
+      } finally {
 
-        const events = buffe.split(/\r?\n\r?\n/)
-        buffe = events.pop() ?? "";
-        for (const event of events) {
-          const lines = event.split(/\r?\n/);
-
-        const text = lines
-            .filter(line => line.startsWith("data:"))
-            .map(line => line.slice(5).replace(/^ /, ""))
-            .join("\n");  
-
-        console.log(text);
-
-        // TODO：更新指定的 AI 消息
-        setMessages(prev =>
-            prev.map(msg => {
-
-                if (msg.id === assistantId) {
-
-                    return {
-                        ...msg,
-                        content: msg.content + text
-                    };
-                }
-
-                return msg;
-            })
-        );
-
-        }
-
-}
-
-    } catch (e) {
-      console.log(e);
-      seterror("请求出错，请检查网络");
-    }finally{
-      setLoading(false);
-    }
-}
-
-function createMessage(){
-    if (loading) {
-        return;
-    }
-
-    setConversationId(crypto.randomUUID());
-    setMessages([]);
-    setInput("");
-    seterror("");
-}
+          // TODO 11：恢复 uploading 状态
+          setLoading(true)
+      }
+  }
 
   return (
-    <>
       <section >  
-
         <div>
           <button onClick={createMessage}disabled={loading}>{loading? "请求中":"新建对话"}</button>
           <input
@@ -168,9 +229,46 @@ function createMessage(){
             ))}
             {error}
         </div>
+
+
+        <div>
+          <h2>知识库管理</h2>
+          <label>
+          <input
+              type="checkbox"
+              checked={ragMode}
+              onChange={e => setRagMode(e.target.checked)}
+              disabled={loading}
+          />
+          知识库问答模式
+      </label>
+
+          <input
+              type="file"
+              accept=".txt,.md,.pdf"
+              disabled={uploading}
+              onChange={(e) => {
+                  setSelectedFile(e.target.files[0] ?? null);
+              }}
+          />
+
+          <button
+              onClick={uploadFile}
+              disabled={uploading || !selectedFile}
+          >
+              {uploading ? "上传中" : "上传文件"}
+          </button>
+
+          <p>{uploadError}</p>
+          {documents.map(doc => (
+              // TODO：展示文件名和分块数量
+            <p key={doc.id}>文件名：{doc.filename} 切片数：{doc.chunkCount}</p>
+
+          ))}
+        </div>
+        
       </section>
 
-    </>
   )
 }
 export default App
