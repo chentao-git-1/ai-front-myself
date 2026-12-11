@@ -30,6 +30,8 @@ function App() {
     (doc) => doc.documentId === selectedDocumentId,
   );
 
+  const [documentListError, setDocumentListError] = useState("");
+
   async function sendMessage() {
     try {
       if (!input.trim()) {
@@ -215,23 +217,24 @@ function App() {
   }
 
   async function loadDocuments() {
-    // TODO 1：使用 fetch 请求 GET /api/knowledge/documents
-    const response = await fetch(
-      "http://localhost:8080/api/knowledge/documents",
-    );
+    try {
+      setDocumentListError("");
 
-    // TODO 2：判断 response.ok
-    if (!response.ok) {
-      throw new Error("HTTP错误：" + response.status);
+      const response = await fetch(
+        "http://localhost:8080/api/knowledge/documents",
+      );
+
+      if (!response.ok) {
+        throw new Error("HTTP错误：" + response.status);
+      }
+
+      const data = await response.json();
+
+      setDocuments(data);
+    } catch (e) {
+      console.error(e);
+      setDocumentListError("文档列表加载失败");
     }
-
-    // TODO 3：解析 JSON
-    const data = response.body;
-
-    // TODO 4：调用 setDocuments(data)
-    setDocuments(data);
-
-    // TODO 5：处理请求异常
   }
 
   useEffect(() => {
@@ -288,6 +291,8 @@ function App() {
           当前检索范围：
           {ragMode ? currentDocument?.filename || "全部文档" : "普通聊天"}
         </p>
+
+        <p>{documentListError}</p>
 
         <p>{uploadError}</p>
 
