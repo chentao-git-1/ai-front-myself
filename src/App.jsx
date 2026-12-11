@@ -157,6 +157,28 @@ function App() {
       }
   }
 
+  function selectDocument(documentId) {
+
+    // TODO 1：如果模型正在回答，禁止切换
+    if(loading==ture){
+        return;
+    }
+        
+
+    // TODO 2：判断是选择文档还是取消选择
+    if(documentId==null){
+        createMessage();
+        return;
+    }
+
+    // TODO 3：更新 selectedDocumentId
+    selectedDocumentId(documentId)
+
+
+    // TODO 4：调用 createMessage() 创建新会话
+
+}
+
   function createMessage(){
       if (loading) {
           return;
@@ -237,8 +259,14 @@ function App() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           />
-          <button onClick={sendMessage} disabled={loading}>{loading? "请求中":"发送"}</button>
-          {messages.map((message) => (
+        <button
+            disabled={loading}
+            onClick={() => selectDocument(doc.documentId)}
+        >
+            {selectedDocumentId === doc.documentId
+                ? "取消选择"
+                : "选择"}
+        </button>          {messages.map((message) => (
             <p key={message.id}>{message.role}：{message.content}</p>
             ))}
             {error}
@@ -272,6 +300,13 @@ function App() {
           >
               {uploading ? "上传中" : "上传文件"}
           </button>
+          
+            <p>
+                当前检索范围：
+                {ragMode
+                    ? (currentDocument?.filename || "全部文档")
+                    : "普通聊天"}
+            </p>          
 
             <p>{uploadError}</p>
 
