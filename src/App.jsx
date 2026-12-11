@@ -28,6 +28,8 @@ function App() {
 
   const [ragMode, setRagMode] = useState(false);
 
+  const [selectedDocumentId, setSelectedDocumentId] = useState("");
+
 
   async function sendMessage() {
     try {
@@ -69,6 +71,7 @@ function App() {
 
       const requestBody = ragMode
         ? JSON.stringify({
+                  documentId: selectedDocumentId || null,
                   question: newMessage.content,
                   conversationId: conversationId,
                   topK: 3
@@ -270,12 +273,31 @@ function App() {
               {uploading ? "上传中" : "上传文件"}
           </button>
 
-          <p>{uploadError}</p>
-          {documents.map(doc => (
-              // TODO：展示文件名和分块数量
-            <p key={doc.documentId}>文件名：{doc.filename} 切片数：{doc.chunkCount}</p>
+            <p>{uploadError}</p>
 
-          ))}
+            {documents.map(doc => (
+                <div key={doc.documentId}>
+
+                    <p>
+                        文件名：{doc.filename}
+                        切片数：{doc.chunkCount}
+                    </p>
+
+                    <button
+                        onClick={() => setSelectedDocumentId(
+                            selectedDocumentId === doc.documentId
+                                ? ""
+                                : doc.documentId
+                        )}
+                    >
+                        {selectedDocumentId === doc.documentId
+                            ? "取消选择"
+                            : "选择"}
+                    </button>
+
+                </div>
+            ))}
+
         </div>
         
       </section>
