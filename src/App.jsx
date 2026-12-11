@@ -312,16 +312,14 @@ function App() {
                         文件名：{doc.filename}
                         切片数：{doc.chunkCount}
                     </p>
-
-                    <button
-                        onClick={() => setSelectedDocumentId(
-                          doc.documentId
-                        )} disabled={loading}
-                    >
-                        {selectedDocumentId === doc.documentId
-                            ? "取消选择"
-                            : "选择"}
-                    </button>
+                        <button
+                            onClick={() => selectDocument(doc.documentId)}
+                            disabled={loading}
+                        >
+                            {selectedDocumentId === doc.documentId
+                                ? "取消选择"
+                                : "选择"}
+                        </button>
 
                 </div>
             ))}
